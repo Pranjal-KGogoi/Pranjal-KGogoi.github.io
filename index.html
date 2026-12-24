@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pranjal Kumar Gogoi</title>
+<meta name="claude:search" content="A personal portfolio website for an urban heat island researcher. As the visitor scrolls, an illustrated Indian city skyline heats up from a starry dawn to a red-hot evening, with glowing hotspots, heat haze and a cursor that turns from cool blue to red and throws off heat sparks, while chapters on education, research focus, India and contact slide in. It resembles a scrollytelling personal site or an interactive résumé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f7f2ea;--muted:#c9bfb3;--hot:#ff6b2c;--cool:#5fd3c4;--panel:rgba(14,10,24,.74);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#120d22;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,5vw,50px);font-weight:800}
+a{color:inherit}
+.card{box-shadow:0 0 0 1px transparent,0 20px 60px -20px var(--heat,#5fd3c4);transition:opacity .8s,transform .8s,box-shadow .4s,border-color .4s}
+.card:hover{border-color:var(--heat,#5fd3c4);box-shadow:0 0 0 1px var(--heat),0 24px 80px -16px var(--heat)}
+#bar{position:fixed;top:0;left:0;height:4px;z-index:6;width:0;background:linear-gradient(90deg,#1d4e89,#2a9d8f,#ffd166,#fb5607,#d00000);box-shadow:0 0 12px var(--heat)}
+#fx{position:fixed;inset:0;z-index:7;pointer-events:none}
+#cur,#ring{position:fixed;left:0;top:0;z-index:8;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);display:none}
+#cur{width:10px;height:10px;background:var(--heat);box-shadow:0 0 14px 4px var(--heat)}
+#ring{width:38px;height:38px;border:2px solid var(--heat);transition:width .2s,height .2s,border-color .3s}
+#ring.big{width:62px;height:62px}
+@media (pointer:fine){body.fancy,body.fancy a{cursor:none}body.fancy #cur,body.fancy #ring{display:block}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="bar"></div><canvas id="fx"></canvas><div id="cur"></div><div id="ring"></div>
+
+<!-- ============ fixed scene: the city that heats up as you scroll ============ -->
+<style>
+#scene{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:block}
+.cl{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1400px)}}
+.bd{animation:fly 26s linear infinite}@keyframes fly{0%{transform:translate(-80px,230px)}50%{transform:translate(600px,170px)}100%{transform:translate(1300px,210px)}}
+#spots circle{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}#spots circle:nth-child(2){animation-delay:-.8s}#spots circle:nth-child(3){animation-delay:-1.6s}
+@keyframes pulse{50%{transform:scale(1.15)}}
+#hud{position:fixed;right:16px;bottom:16px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted);backdrop-filter:blur(6px)}
+#hud b{display:block;font:800 26px/1.1 Sora,sans-serif;color:var(--ink)}
+#hud .bar{height:6px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,#1d4e89,#2a9d8f,#ffd166,#fb5607,#d00000)}
+#hud .pin{height:10px;width:3px;background:#fff;border-radius:2px;margin-top:-8px;transform:translateX(0)}
+</style>
+<svg id="scene" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop id="sk0" offset="0" stop-color="#1b1d4a"/>
+      <stop id="sk1" offset="1" stop-color="#f4a37a"/>
+    </linearGradient>
+    <radialGradient id="sunG"><stop offset="0" stop-color="#fffbe6"/><stop offset=".4" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hotG"><stop offset="0" stop-color="#ff1a00" stop-opacity=".9"/><stop offset=".5" stop-color="#ff5a00" stop-opacity=".4"/><stop offset="1" stop-color="#ff7b00" stop-opacity="0"/></radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a9d8f"/><stop offset=".3" stop-color="#fb5607"/><stop offset=".5" stop-color="#ffd166"/><stop offset=".7" stop-color="#fb5607"/><stop offset="1" stop-color="#2a9d8f"/></linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  <g id="stars" fill="#fff">
+    <circle cx="120" cy="60" r="1.6"/><circle cx="260" cy="120" r="1.2"/><circle cx="410" cy="40" r="1.4"/><circle cx="530" cy="150" r="1"/><circle cx="690" cy="70" r="1.6"/>
+    <circle cx="820" cy="130" r="1.2"/><circle cx="950" cy="50" r="1.5"/><circle cx="1080" cy="110" r="1.2"/><circle cx="1160" cy="40" r="1"/><circle cx="350" cy="200" r="1"/>
+  </g>
+  <g id="clouds" fill="#fff" opacity=".55">
+    <g class="cl" style="animation-duration:70s"><ellipse cx="200" cy="150" rx="70" ry="18"/><ellipse cx="240" cy="138" rx="40" ry="20"/></g>
+    <g class="cl" style="animation-duration:95s;animation-delay:-40s"><ellipse cx="700" cy="110" rx="90" ry="20"/><ellipse cx="660" cy="98" rx="45" ry="22"/></g>
+    <g class="cl" style="animation-duration:120s;animation-delay:-80s"><ellipse cx="1000" cy="190" rx="60" ry="14"/><ellipse cx="1030" cy="180" rx="32" ry="15"/></g>
+  </g>
+  <g id="birds" fill="none" stroke="#2b2340" stroke-width="2.5" stroke-linecap="round">
+    <g class="bd"><path d="M0,0 q8,-7 16,0 q8,-7 16,0"/><path d="M40,18 q6,-5 12,0 q6,-5 12,0"/><path d="M-30,26 q6,-5 12,0 q6,-5 12,0"/></g>
+  </g>
+  <g id="sun"><circle r="110" fill="url(#sunG)"/><circle r="38" fill="#fffbe6"/></g>
+  <g id="city"></g>
+  <g id="spots" opacity="0">
+    <circle cx="300" cy="470" r="120" fill="url(#hotG)"/>
+    <circle cx="560" cy="430" r="130" fill="url(#hotG)"/>
+    <circle cx="840" cy="460" r="120" fill="url(#hotG)"/>
+  </g>
+  <g id="haze" fill="none" stroke="#ffb347" stroke-width="2.5" stroke-linecap="round" opacity="0"></g>
+  <rect y="548" width="1200" height="8" fill="#b8a48c"/>
+  <rect id="strip" y="556" width="1200" height="10" fill="url(#road)" opacity="0"/>
+  <rect y="566" width="1200" height="34" fill="#2c2b33"/>
+  <line x1="0" y1="584" x2="1200" y2="584" stroke="#eee" stroke-width="3" stroke-dasharray="26 22"/>
+</svg>
+<div id="hud" aria-live="off"><span id="clock">06:00</span> · surface temperature<b id="temp">26°C</b><div class="bar"></div><div class="pin" id="pin"></div><small>illustrative</small></div>
+
+<!-- ============ header ============ -->
+<style>
+header{position:sticky;top:0;z-index:4;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px clamp(16px,4vw,40px);background:linear-gradient(rgba(12,9,22,.85),rgba(12,9,22,0))}
+header .me{font:800 18px Sora,sans-serif;text-decoration:none}
+header .me span{color:var(--hot)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;font-size:14px;padding:10px 12px;border-radius:999px;color:var(--muted)}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:rgba(255,255,255,.1);outline:none}
+@media(max-width:640px){nav{display:none}}
+</style>
+<header>
+  <a class="me" href="#top">Pranjal<span>.</span></a>
+  <nav>
+    <a href="#education">Education</a><a href="#study">What I study</a><a href="#india">India</a><a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<!-- ============ shared chapter styles ============ -->
+<style>
+main{position:relative;z-index:2}
+section{min-height:100vh;display:flex;align-items:center;padding:90px clamp(16px,4vw,40px) 140px;max-width:1240px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,4vw,40px);max-width:640px;backdrop-filter:blur(8px);opacity:0;transform:translateY(40px);transition:opacity .8s,transform .8s}
+.card.in{opacity:1;transform:none}
+.time{display:inline-block;font-size:14px;color:var(--hot);font-weight:600;margin-bottom:10px}
+.lead{font-size:18px;color:var(--muted);max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.chips li{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;background:rgba(255,255,255,.05)}
+section.right{justify-content:flex-end}
+</style>
+
+<main>
+<!-- hero -->
+<style>
+#top h1{font-size:clamp(40px,7vw,76px);font-weight:800}
+#top h1 em{font-style:normal;background:linear-gradient(90deg,#ffd166,#ff6b2c,#ff3d5a);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:200% 0}}
+.cue{display:inline-flex;align-items:center;gap:10px;margin-top:22px;color:var(--muted);font-size:14px;text-decoration:none}
+.cue i{width:22px;height:34px;border:2px solid var(--muted);border-radius:12px;position:relative}
+.cue i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:var(--hot);animation:cue 1.6s infinite}
+@keyframes cue{to{transform:translateY(12px);opacity:0}}
+</style>
+<section id="top">
+  <div class="card in">
+    <span class="time">Dawn · 06:00 · the city is still cool</span>
+    <h1>Pranjal Kumar Gogoi<br><em>reads the heat of cities from space.</em></h1>
+    <p class="lead">Ph.D. scholar in Earth Sciences at IIT Roorkee, working on the Urban Heat Island: why cities get hotter than the land around them, and what that means for the people who live there.</p>
+    <a class="cue" href="#education"><i></i>Scroll and watch the city heat up</a>
+  </div>
+</section>
+
+<!-- education -->
+<style>
+.edu{border-left:3px solid var(--hot);padding:4px 0 4px 18px;margin-top:18px}
+.edu h3{font-size:22px;margin-bottom:4px}
+.edu p{margin:0;color:var(--muted)}
+.now{display:inline-block;vertical-align:middle;font:600 12px Inter,sans-serif;color:#1a0d06;background:var(--heat,#ff6b2c);border-radius:999px;padding:3px 10px;margin-left:6px;animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 14px var(--heat,#ff6b2c)}}
+</style>
+<section id="education" class="right">
+  <div class="card">
+    <span class="time">Morning · 08:00</span>
+    <h2>Education</h2>
+    <div class="edu">
+      <h3>Ph.D., Earth Sciences <span class="now">Ongoing</span></h3>
+      <p>Indian Institute of Technology Roorkee</p>
+      <p>Urban Heat Island</p>
+    </div>
+    <div class="edu">
+      <h3>M.Tech., Geoinformatics</h3>
+      <p>National Institute of Technology Karnataka (NITK), Surathkal</p>
+    </div>
+    <!-- To add another degree or years, copy a block above, for example:
+    <div class="edu">
+      <h3>B.Tech., Your subject</h3>
+      <p>Your university · year – year</p>
+    </div>
+    -->
+  </div>
+</section>
+
+<!-- what I study -->
+<style>
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
+.grid3 div{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(255,255,255,.04)}
+.grid3 h3{font-size:17px;margin-bottom:6px}
+.grid3 p{margin:0;font-size:15px;color:var(--muted)}
+.grid3 div:nth-child(1) h3{color:#ffb347}.grid3 div:nth-child(2) h3{color:var(--hot)}.grid3 div:nth-child(3) h3{color:var(--cool)}
+</style>
+<section id="study">
+  <div class="card">
+    <span class="time">Late morning · 10:30 · roofs start to warm</span>
+    <h2>What I study</h2>
+    <p class="lead">Concrete, asphalt and dense buildings soak up sunlight and hold on to it. Trees and water bodies disappear, traffic and air-conditioners add waste heat, and the city ends up hotter than the countryside around it. That is the <b>Urban Heat Island</b>.</p>
+    <div class="grid3">
+      <div><h3>Urban heat islands</h3><p>Where cities run hottest, and how that changes as they grow.</p></div>
+      <div><h3>Heat and people</h3><p>Thermal comfort and heat stress for the people who live there.</p></div>
+      <div><h3>Cooler cities</h3><p>Evidence for trees, cool roofs and heat action plans.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- India -->
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 10px}
+.figs div{border-radius:16px;padding:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.figs b{display:block;font:800 clamp(28px,4vw,38px)/1.05 Sora,sans-serif;color:var(--hot);margin-bottom:6px}
+.figs p{margin:0;font-size:15px;color:var(--muted)}
+.src{font-size:13px;color:var(--muted)}
+</style>
+<section id="india" class="right">
+  <div class="card">
+    <span class="time">Afternoon · 14:00 · the hottest hours</span>
+    <h2>Why it matters in India</h2>
+    <p class="lead">India's cities are growing fast in an already hot climate. Every new block of concrete adds to the heat that people on the street have to live through.</p>
+    <div class="figs">
+      <div><b data-n="951" data-s=" M">951 M</b><p>people expected in Indian cities by 2050, up from 480 M in 2020</p></div>
+      <div><b data-n="71" data-p="+" data-s="%">+71%</b><p>rise in extreme-heat exposure in India's largest cities over three decades</p></div>
+      <div><b data-n="2013" data-f="1990">2013</b><p>Ahmedabad launched South Asia's first Heat Action Plan</p></div>
+    </div>
+    <p class="src">Sources: <a href="https://www.worldbank.org/en/news/press-release/2025/07/22/india-has-a-critical-opportunity-to-drive-resilient-urban-development-says-new-world-bank-report">World Bank, 2025</a> · <a href="https://www.nrdc.org/resources/increasing-resilience-extreme-heat-health-risks-across-rapidly-urbanizing-india">NRDC</a></p>
+  </div>
+</section>
+
+<!-- contact -->
+<style>
+#contact .card{text-align:center;margin:0 auto}
+#contact svg{display:block;width:150px;height:150px;margin:0 auto 10px}
+.links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;background:var(--hot);color:#1a0d06;font-weight:600;text-decoration:none}
+.links a:nth-child(even){background:var(--cool)}
+.links a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+footer{position:relative;z-index:2;text-align:center;font-size:13px;padding:0 16px 90px}
+footer span{background:var(--panel);border-radius:999px;padding:8px 14px;color:var(--ink)}
+</style>
+<section id="contact">
+  <div class="card">
+    <svg viewBox="0 0 512 512" role="img" aria-label="Cartoon avatar of Pranjal">
+      <defs><linearGradient id="avbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e63946"/></linearGradient><clipPath id="avc"><circle cx="256" cy="256" r="246"/></clipPath></defs>
+      <g clip-path="url(#avc)">
+        <rect width="512" height="512" fill="url(#avbg)"/>
+        <path d="M136,512 C140,440 180,404 230,396 L256,410 L282,396 C332,404 372,440 376,512 Z" fill="#f6f3ec"/>
+        <rect x="236" y="360" width="40" height="40" rx="10" fill="#c98c62"/>
+        <ellipse cx="140" cy="262" rx="20" ry="24" fill="#d9a07a"/><ellipse cx="372" cy="262" rx="20" ry="24" fill="#d9a07a"/>
+        <ellipse cx="256" cy="258" rx="118" ry="112" fill="#e2ab84"/>
+        <ellipse cx="190" cy="300" rx="20" ry="11" fill="#f0786a" opacity=".35"/><ellipse cx="322" cy="300" rx="20" ry="11" fill="#f0786a" opacity=".35"/>
+        <ellipse cx="212" cy="262" rx="15" ry="17" fill="#1f1915"/><ellipse cx="300" cy="262" rx="15" ry="17" fill="#1f1915"/>
+        <circle cx="217" cy="255" r="5.5" fill="#fff"/><circle cx="305" cy="255" r="5.5" fill="#fff"/>
+        <g fill="#fff" fill-opacity=".12" stroke="#141414" stroke-width="10" stroke-linejoin="round"><rect x="168" y="226" width="88" height="70" rx="22"/><rect x="256" y="226" width="88" height="70" rx="22"/></g>
+        <path d="M168,248 L146,256M344,248 L366,256" stroke="#141414" stroke-width="9" stroke-linecap="round"/>
+        <path d="M186,212 Q208,203 230,208M282,208 Q304,203 326,212" stroke="#1f1915" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M234,322 Q256,342 278,322 Q256,330 234,322 Z" fill="#7a3324"/>
+        <path d="M138,248 C124,190 146,138 190,114 C200,84 240,70 270,84 C300,70 344,86 356,120 C386,140 392,196 374,248 C368,218 356,196 338,182 C330,194 316,200 302,198 C304,188 300,180 294,176 C280,192 254,196 232,188 C234,198 230,206 222,212 C214,198 212,188 214,178 C194,190 176,210 162,248 C158,230 152,236 138,248 Z" fill="#1c1816"/>
+        <path d="M232,96 C230,62 266,52 282,78 C270,72 254,74 246,96 Z M300,88 C316,66 346,72 350,96 C338,88 322,86 312,98 Z M168,138 C160,116 176,96 196,104 C186,110 178,122 180,138 Z" fill="#1c1816"/>
+      </g>
+    </svg>
+    <span class="time">Evening · 18:00 · the heat lingers into the night</span>
+    <h2>Let's cool our cities together</h2>
+    <p class="lead" style="margin:0 auto">Open to collaborations, discussions and conversations about urban heat and thermal remote sensing.</p>
+    <div class="links" id="links"></div>
+  </div>
+</section>
+</main>
+<footer><span>© Pranjal Kumar Gogoi · Every tree is a tiny air-conditioner.</span></footer>
+
+<script>
+{
+  // ---- EDIT YOUR LINKS HERE. Leave url empty ("") to hide a button. ----
+  const LINKS = [
+    { label: "GitHub", url: "https://github.com/Pranjal-KGogoi" },
+    { label: "Email", url: "" },          // e.g. "mailto:you@iitr.ac.in"
+    { label: "LinkedIn", url: "" },       // e.g. "https://www.linkedin.com/in/your-id"
+    { label: "Google Scholar", url: "" }, // e.g. "https://scholar.google.com/citations?user=XXXX"
+    { label: "ResearchGate", url: "" },
+    { label: "ORCID", url: "" }
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('links').innerHTML = LINKS.filter(l => l.url)
+    .map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('');
+
+  // ---- build the city skyline ----
+  // heat: how hot each thing gets by the afternoon (1 = hottest, 0 = stays cool)
+  const NS = 'http://www.w3.org/2000/svg';
+  const city = document.getElementById('city');
+  const parts = [];
+  const add = (tag, attrs, base, heat) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    city.appendChild(el);
+    if (base) parts.push({ el, base: hex(base), heat });
+    return el;
+  };
+  function hex(h){ return [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+
+  // background towers
+  [[30,330,60],[150,350,50],[420,300,50],[640,320,55],[960,330,60],[1100,345,50]].forEach(([x,y,w]) =>
+    add('rect', {x, y, width: w, height: 548 - y}, '#8a7f99', .55));
+  // rural trees, left & right (stay cool)
+  [[25,528,16],[60,533,12],[95,526,18],[1110,530,15],[1145,525,18],[1180,532,12]].forEach(([cx,cy,r]) =>
+    add('circle', {cx, cy, r}, '#3d8b6e', 0));
+  // suburbs
+  [[130,505,34],[170,495,30],[205,510,28],[985,500,32],[1022,510,28],[1056,498,30]].forEach(([x,y,w]) =>
+    add('rect', {x, y, width: w, height: 548 - y}, '#d9a37b', .6));
+  // apartment block with water tanks
+  add('rect', {x:240, y:380, width:110, height:168}, '#d4bf9f', .95);
+  add('rect', {x:256, y:362, width:20, height:18, fill:'#333'}); add('rect', {x:310, y:364, width:18, height:16, fill:'#333'});
+  // temple shikhara
+  add('rect', {x:360, y:470, width:96, height:78}, '#e8c9a0', .7);
+  add('path', {d:'M372,470 C372,410 392,362 408,330 C424,362 444,410 444,470 Z'}, '#efb36d', .8);
+  add('path', {d:'M408,330 L408,300 L430,308 L408,316', fill:'#ff6d00'});
+  // dense colourful houses
+  [[462,470,34,'#f4a6b8'],[498,452,40,'#ffd166'],[540,476,32,'#8ecae6']].forEach(([x,y,w,c]) =>
+    add('rect', {x, y, width: w, height: 548 - y}, c, 1));
+  // glass tower
+  add('rect', {x:578, y:300, width:84, height:248}, '#7f9bb0', 1);
+  // domed building with minarets
+  add('rect', {x:672, y:410, width:10, height:138}, '#efe3cc', .75);
+  add('rect', {x:782, y:410, width:10, height:138}, '#efe3cc', .75);
+  add('rect', {x:686, y:452, width:92, height:96}, '#f4ead6', .8);
+  add('path', {d:'M689,452 A43,43 0 0 1 775,452 Z'}, '#fbf3e4', .8);
+  // second apartment
+  add('rect', {x:800, y:390, width:104, height:158}, '#c9ab8a', .95);
+  add('rect', {x:820, y:374, width:20, height:16, fill:'#333'});
+  // city park (cool island)
+  [[925,520,20],[948,512,22],[970,522,16]].forEach(([cx,cy,r]) => add('circle', {cx, cy, r}, '#2a9d8f', 0));
+  // windows
+  for (const [x0, y0, cols, rows] of [[252,394,4,9],[590,312,3,13],[812,404,4,8]])
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+      add('rect', {x: x0 + c * 24, y: y0 + r * 16, width: 12, height: 9, fill: '#3e4b5b', opacity: .75});
+  // auto-rickshaw
+  add('path', {d:'M520,582 L520,566 Q522,556 534,556 L568,556 Q574,556 576,563 L578,582 Z', fill:'#2d6a4f'});
+  add('path', {d:'M518,560 Q520,546 536,545 L566,545 Q576,546 578,560 Z', fill:'#ffd60a'});
+  add('circle', {cx:530, cy:584, r:6, fill:'#111'}); add('circle', {cx:570, cy:584, r:6, fill:'#111'});
+
+  // heat haze squiggles
+  const haze = document.getElementById('haze');
+  [270,320,420,520,560,620,730,850].forEach((x, i) => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x},${360 - (i % 3) * 20} q7,-10 0,-20 t0,-20 t0,-20`);
+    p.style.animation = `rise 3s ${i * .4}s infinite`;
+    haze.appendChild(p);
+  });
+  const st = document.createElement('style');
+  st.textContent = '@keyframes rise{0%{transform:translateY(0);opacity:0}40%{opacity:1}100%{transform:translateY(-40px);opacity:0}}';
+  document.head.appendChild(st);
+
+  // ---- colour helpers ----
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mix = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const INFERNO = ['#1d4e89','#2a9d8f','#ffd166','#fb5607','#d00000'].map(hex);
+  const thermal = v => { v = Math.max(0, Math.min(1, v)) * (INFERNO.length - 1); const i = Math.min(INFERNO.length - 2, Math.floor(v)); return mix(INFERNO[i], INFERNO[i + 1], v - i); };
+  const ramp = (keys, p) => { // keys: [[pos, colour], ...]
+    for (let i = 0; i < keys.length - 1; i++) if (p <= keys[i + 1][0]) return mix(hex(keys[i][1]), hex(keys[i + 1][1]), (p - keys[i][0]) / (keys[i + 1][0] - keys[i][0]));
+    return hex(keys[keys.length - 1][1]);
+  };
+  const SKY_TOP = [[0,'#1b1d4a'],[.25,'#4f8fd6'],[.55,'#f2b45a'],[.8,'#c2410c'],[1,'#6b1020']];
+  const SKY_BOT = [[0,'#f4a37a'],[.25,'#ffe2a8'],[.55,'#ffe08a'],[.8,'#ff8a3d'],[1,'#ff5a36']];
+
+  // ---- scroll-driven update ----
+  const $ = id => document.getElementById(id);
+  const sun = $('sun'), spots = $('spots'), strip = $('strip');
+  function update(){
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    $('sk0').setAttribute('stop-color', rgb(ramp(SKY_TOP, p)));
+    $('sk1').setAttribute('stop-color', rgb(ramp(SKY_BOT, p)));
+    const a = Math.PI * (1 - Math.min(p, .85) / .85 * .75);
+    sun.setAttribute('transform', `translate(${600 + Math.cos(a) * 520},${430 - Math.sin(a) * 340})`);
+    const heat = Math.min(1, p * 1.15);
+    for (const s of parts) s.el.setAttribute('fill', rgb(mix(s.base, thermal(s.heat * heat), heat * .85)));
+    spots.setAttribute('opacity', Math.max(0, (p - .25) / .6).toFixed(2));
+    haze.setAttribute('opacity', Math.max(0, (p - .2) / .5).toFixed(2));
+    strip.setAttribute('opacity', heat.toFixed(2));
+    let mins = 6 * 60 + Math.round(p * 12 * 60); mins -= mins % 15;
+    $('clock').textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    $('temp').textContent = `${Math.round(26 + p * 22)}°C`;
+    const hc = rgb(thermal(.15 + p * .85));
+    document.documentElement.style.setProperty('--heat', hc);
+    $('stars').setAttribute('opacity', Math.max(0, 1 - p * 5).toFixed(2));
+    $('birds').setAttribute('opacity', Math.max(0, 1 - p * 2.5).toFixed(2));
+    $('clouds').setAttribute('opacity', (0.55 * Math.max(0.15, 1 - p * 1.2)).toFixed(2));
+    $('bar').style.width = (p * 100) + '%';
+    heatNow = p;
+    $('pin').style.transform = `translateX(${p * ($('pin').parentElement.clientWidth - 30)}px)`;
+  }
+  let heatNow = 0;
+  // ---- hot cursor with sparks (mouse/trackpad only, off for reduced motion) ----
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (matchMedia('(pointer: fine)').matches && !calm) {
+    document.body.classList.add('fancy');
+    const cur = $('cur'), ring = $('ring'), cv = $('fx'), cx = cv.getContext('2d');
+    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, sparks = [], running = false;
+    const size = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
+    size(); addEventListener('resize', size);
+    addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+      const n = 1 + Math.round(heatNow * 3);
+      for (let i = 0; i < n; i++) sparks.push({ x: mx, y: my, vx: (Math.random() - .5) * 1.2, vy: -0.6 - Math.random() * (0.8 + heatNow * 2), life: 1, r: 2 + Math.random() * (2 + heatNow * 4), h: Math.min(1, heatNow + Math.random() * .25) });
+      if (!running) { running = true; requestAnimationFrame(loop); }
+    });
+    addEventListener('mousedown', () => { for (let i = 0; i < 24; i++) { const a = Math.PI * 2 * i / 24; sparks.push({ x: mx, y: my, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 1, r: 3, h: Math.min(1, heatNow + .3) }); } });
+    document.querySelectorAll('a,.card').forEach(el => { el.addEventListener('mouseenter', () => ring.classList.add('big')); el.addEventListener('mouseleave', () => ring.classList.remove('big')); });
+    function loop() {
+      rx += (mx - rx) * .18; ry += (my - ry) * .18;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      cx.globalCompositeOperation = 'lighter';
+      sparks = sparks.filter(s => (s.life -= .025) > 0);
+      if (sparks.length > 260) sparks.splice(0, sparks.length - 260);
+      for (const s of sparks) {
+        s.x += s.vx + Math.sin(s.life * 12) * .3; s.y += s.vy; s.vy *= .99;
+        cx.globalAlpha = s.life * .8;
+        cx.fillStyle = rgb(thermal(s.h));
+        cx.beginPath(); cx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      const settled = !sparks.length && Math.abs(mx - rx) < .5 && Math.abs(my - ry) < .5;
+      if (settled) { running = false; return; }
+      requestAnimationFrame(loop);
+    }
+  }
+
+  // ---- count-up numbers when the India chapter appears ----
+  const counted = new WeakSet();
+  const countUp = b => {
+    if (counted.has(b) || calm) return; counted.add(b);
+    const to = +b.dataset.n, from = +(b.dataset.f || 0), pre = b.dataset.p || '', suf = b.dataset.s || '', t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 1400), e = 1 - (1 - k) ** 3; b.textContent = pre + Math.round(from + (to - from) * e) + suf; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { update(); ticking = false; }); } }, { passive: true });
+  addEventListener('resize', update);
+  update();
+
+  // ---- reveal chapters as they come into view ----
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); e.target.querySelectorAll('[data-n]').forEach(countUp); } }), { threshold: .2 });
+  document.querySelectorAll('.card').forEach(c => io.observe(c));
+}
+</script>
+</body>
+</html>
